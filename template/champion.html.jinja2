@@ -25,7 +25,7 @@
         </ul>
         <div class="lineage-display">
             {% for card in champlineage %}
-            <a class="cardimg" href="/card/{{slugify(card['name'])}}.html"><img src="{{card.img}}" alt="{{card.name}}" loading="eager" width="200" height="280" /></a>
+            <a class="cardimg" href="/card/{{slugify(card['name'])}}.html"><img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="200" height="280" /></a>
             {% endfor %}
         </div>
     </div>

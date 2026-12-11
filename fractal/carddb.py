@@ -4,7 +4,6 @@ from logging import warning
 from os import scandir
 
 from .cards import REMOVED_FROM_PRXY, INTRODUCED_IN_PRXY, BANLIST
-from .shared import fix_case
 
 CARDS_FOLDER = "./data/index/"
 
@@ -25,6 +24,7 @@ class CardDB:
         self.data = {}
         self.set_groups = {}
         self.initialized = False
+        self.name_casing = {}
 
     def load(self):
         for entry in scandir(CARDS_FOLDER):
@@ -32,7 +32,8 @@ class CardDB:
                 with open(entry) as f:
                     setlist = json.load(f)
                 for card in setlist:
-                    cardname = fix_case(card["name"])
+                    # cardname = fix_case(card["name"])
+                    cardname = self.fix_name(card["name"])
                     card["name"] = cardname
 
                     o_orients = card["editions"][0].get("other_orientations")
@@ -46,7 +47,29 @@ class CardDB:
         self.load_set_groups()
         for cardname, card in self.data.items():
             self.set_card_defaults(cardname, card)
+            self.name_casing[cardname.lower()] = cardname
         self.initialized = True
+    
+    def fix_name(self, cardname):
+        """
+        Smooth out inconsistencies like with different types of apostrophes
+        """
+        for key,val in {
+            "'S":"'s",
+            "’s":"'s",
+            "\u2019s": "'s",
+        }.items():
+            cardname = cardname.replace(key,val)
+        return cardname
+    
+    def fix_case(self, cardname):
+        if not self.initialized:
+            self.load()
+        cardname = self.fix_name(cardname)
+        cn_real = self.name_casing.get(cardname.lower())
+        if cn_real:
+            return cn_real
+        raise KeyError(f"No card found matching cardname {cardname}")
 
     def load_set_groups(self):
         try:
@@ -203,6 +226,8 @@ class CardDB:
         Return True if the card is currently legal in Standard. Use a hard-coded
         BANLIST in addition to Index because Index is sometimes behind.
         """
+        if not self.initialized:
+            self.load()
         if cardname in BANLIST:
             return False
         card = self.data[cardname]
@@ -217,6 +242,31 @@ class CardDB:
         for cardname, card in self.data.items():
             if self.is_valid_in_decklists(cardname) and cardname not in BANLIST:
                 yield cardname, card
+    
+    def is_material(self, cardname):
+        """
+        Returns True if the card is a material deck card.
+        Returns False otherwise.
+        """
+        if not self.initialized:
+            self.load()
+        card = self.data[cardname]
+        if "CHAMPION" in card["types"] or "REGALIA" in card["types"]:
+            return True
+        return False
+    
+    def sideboard_points(self, cardname):
+        """
+        Returns the number of points a card costs in a sideboard, according to
+        current standard rules (3 points for material deck or song deck cards;
+        1 point for maindeck cards).
+        """
+        if self.is_material(cardname):
+            return 3
+        card = self.data[cardname]
+        if "UNLOCKABLE" in card["types"]:
+            return 3
+        return 1
 
     def has_cr(self, cardname):
         """
@@ -225,6 +275,8 @@ class CardDB:
         an arbitrary result out of the possibilities.
         If the card does not have a collector rare, returns an empty string.
         """
+        if not self.initialized:
+            self.load()
         card = self.data[cardname]
         for res in card["result_editions"]:
             if res["rarity"] >= 7:

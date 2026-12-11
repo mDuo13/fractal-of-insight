@@ -6,7 +6,7 @@ from requests.adapters import HTTPAdapter, Retry
 from time import sleep, time
 from os import makedirs, scandir, path
 
-from .shared import slugify, fix_case, lineage, ms_from_dt
+from .shared import slugify, lineage, ms_from_dt
 from .cards import ERRATA, REMOVED_FROM_PRXY
 from .carddb import CardDB
 from .decksim import DeckSim
@@ -419,16 +419,6 @@ def get_card_references(cardname):
                 continue
             reflist.append(carddata[r.get("name")])
     return reflist
-
-def is_material(cardname):
-    """
-    Returns True if the card is a material deck card.
-    Returns False otherwise.
-    """
-    card = carddata[cardname]
-    if "CHAMPION" in card["types"] or "REGALIA" in card["types"]:
-        return True
-    return False
 
 pricedb = PriceDB(PRICES_FOLDER, carddata)
 

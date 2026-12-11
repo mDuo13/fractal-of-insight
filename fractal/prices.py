@@ -3,7 +3,6 @@ import re
 from os import scandir
 
 from .cards import PRIZE_EQUIVALENTS
-from .shared import fix_case
 
 TCG_ABBR = {
     # Mapping of official prefixes from Index : [list of abbreviations used by tcgcsv that may contain those cards]
@@ -111,7 +110,8 @@ class PriceDB:
             # Get the price of regular Spirit of Wind, for example, instead of Kaze
             cardname = PRIZE_EQUIVALENTS[cardname]
         card = self.carddata[cardname]
-        fullname = fix_case(card["fullname"]) # For double-faced cards for example
+        # fullname = fix_case(card["fullname"]) # For double-faced cards for example. TODO: confirm this isn't needed anymore
+        fullname = card["fullname"]
         
         prices = []
         for ed in card["editions"]:

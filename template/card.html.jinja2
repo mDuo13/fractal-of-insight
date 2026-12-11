@@ -20,7 +20,7 @@
         <li>
             <div class="cardimg">
                 <span class="cardside-front">Front</span>
-                <img src="{{card.img}}" alt="{{card.name}}" loading="eager" width="300" height="420" />
+                <img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="300" height="420" />
             </div>
             <div class="cardimg">
                 <span class="cardside-back">Back</span>
@@ -31,15 +31,15 @@
         <li>
             <div class="cardimg">
                 <span class="card-current">(Current)</span>
-                <img src="{{card.img}}" alt="{{card.name}}" loading="eager" width="300" height="420" />
+                <img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="300" height="420" />
             </div>
             <div class="cardimg">
                 <span class="card-before-errata">(Before errata)</span>
-                <img src="{{ERRATA[card.name].img}}" alt="{{card.name}} (Before errata)" loading="eager" width="300" height="420" />
+                <img src="{{ERRATA[card.name].img}}" alt="{{card.name|urlencode}} (Before errata)" loading="eager" width="300" height="420" />
             </div>
         </li>
     {% else %}
-        <li><div class="cardimg"><img src="{{card.img}}" alt="{{card.name}}" loading="eager" width="300" height="420" /></div></li>
+        <li><div class="cardimg"><img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="300" height="420" /></div></li>
     {% endif %}
         <li><b>Appearances recorded</b>: {{cardstat.num_appearances}}</li>
         <li><b>First played by</b>: {% if cardstat.first_users|length == 1 %}<a href="/player/{{cardstat.first_users[0].id}}.html">{{cardstat.first_users[0]}}</a>{% else %}{{cardstat.first_users|length}} players

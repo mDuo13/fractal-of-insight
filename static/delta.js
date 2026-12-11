@@ -21,63 +21,32 @@ function cmp_card_o(a,b) {
     return -1
 }
 
-function titleCase(str) {
-    // based on https://www.xjavascript.com/blog/convert-string-to-title-case-with-javascript/
-    return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
-}
-
-function fix_case(cardname) {
+async function fix_case(cardname) {
+    if (!CARDDATA) { await load_carddata() }
     const repls = {
         "'S":"'s",
         "’S":"'s",
+        "’s":"'s",
         "\u2019S": "'s",
         "\u2019s": "'s",
-        " And ": " and ",
-        " At ":" at ",
-        " By ": " by ",
-        " De ": " de ",
-        " For ": " for ",
-        " From ":" from ",
-        " In ":" in ",
-        " Into ":" into ",
-        " Of ": " of ",
-        " Aux ": " aux ",
-        "Mk Iii": "Mk III",
-        "Mk Ii": "Mk II",
-        " The ":" the ",
-        " To ":" to ",
-        " With ":" with ",
-        ", with ": ", With ", // "Silvie, With the Pack" vs "Smack with Flute"
-        " Qa ": " QA ",
-        "Vel-Ocity": "Vel-ocity",
-        "Zena, ": "ZENA, ",
-        "Bladecore": "BladeCore",
     }
-    cardname = titleCase(cardname)
     for (const k in repls) {
         cardname = cardname.replace(k, repls[k])
     }
-    // Fix examples like "Veltech"→"VelTech", etc.
-    cardname = cardname.replace(/(\w)tech(\W)/, "$1Tech$2")
-    // Exceptions to the typical title casing for prepositions
-    if (cardname == "Claimed from Beyond") return "Claimed From Beyond"
-    if (cardname == "Protect Her at All Costs") return "Protect Her At All Costs"
-    if (cardname == "Seep into the Mind") return "Seep Into the Mind"
-    if (cardname == "Pole-Armed Steed") return "Pole-armed Steed"
-    if (cardname == "Off with Her Head") return "Off With Her Head"
+    cardname = CARDNAME_CASING[cardname.toLowerCase()]
     return cardname
 }
 
-function normalize_dl(dlw) {
+async function normalize_dl(dlw) {
     if (!dlw || !dlw.decklist) { return }
     for (const card_o of dlw.decklist.material) {
-        card_o["card"] = fix_case(card_o["card"])
+        card_o["card"] = await fix_case(card_o["card"])
     }
     for (const card_o of dlw.decklist.main) {
-        card_o["card"] = fix_case(card_o["card"])
+        card_o["card"] = await fix_case(card_o["card"])
     }
     for (const card_o of dlw.decklist.sideboard) {
-        card_o["card"] = fix_case(card_o["card"])
+        card_o["card"] = await fix_case(card_o["card"])
     }
     dlw.decklist.material.sort(cmp_card_o)
     dlw.decklist.main.sort(cmp_card_o)
@@ -114,8 +83,8 @@ async function get_dls() {
     const p1_dlw = e1_dls.find( (dlwrap) => dlwrap.player == p1_id )
     const p2_dlw = e2_dls.find( (dlwrap) => dlwrap.player == p2_id )
     return {
-        "p1": normalize_dl(p1_dlw),
-        "p2": normalize_dl(p2_dlw)
+        "p1": await normalize_dl(p1_dlw),
+        "p2": await normalize_dl(p2_dlw)
     }
 }
 

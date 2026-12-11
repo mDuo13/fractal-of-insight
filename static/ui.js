@@ -410,11 +410,15 @@ async function populate_avatar(el) {
 }
 
 let CARDDATA
+const CARDNAME_CASING = {}
 async function load_carddata() {
     try {
         CARDDATA = await (await fetch("/card/carddata.json")).json()
     } catch (err) {
         console.error("Error loading data files. Price/frequency information may not load correctly.", err)
+    }
+    for (cardname in CARDDATA) {
+        CARDNAME_CASING[cardname.toLowerCase()] = cardname
     }
 }
 const NMF = { // Nullable Minified Fields

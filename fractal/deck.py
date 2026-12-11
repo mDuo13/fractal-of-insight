@@ -2,8 +2,8 @@ from collections import defaultdict
 
 from xxhash import xxh64
 
-from .shared import slugify, fix_case, lineage, element_sortkey, ms_to_date, rank_card
-from .datalayer import get_card_img, carddata, card_is_floating, get_card_references, pricedb, get_cached_similarity, store_similarity, is_material
+from .shared import slugify, lineage, element_sortkey, ms_to_date, rank_card
+from .datalayer import get_card_img, carddata, card_is_floating, get_card_references, pricedb, get_cached_similarity, store_similarity
 from .cards import ELEMENTS, SPIRITTYPES, LINEAGE_BREAK, BANLIST, REMOVED_FROM_PRXY
 from .archetypes import ARCHETYPES, SUBTYPES, NO_ARCHETYPE
 from .cardstats import ALL_CARD_STATS
@@ -26,6 +26,15 @@ def trim_similar(dlist, limit):
         dlist2.sort(key=lambda x:x[0].date)
         return dlist2
     return dlist2
+
+# TODO: implement a mock Deck using just the preview cards from incomplete
+# events, following the Ascent Osaka revealed-champions change
+# class DeckPreview:
+#     def __init__(self, dmd, entrant):
+#         self.dmd = dmd
+#         self.entrant = entrant
+#         self.is_topcut_deck=False
+
 
 class Deck:
     def __init__(self, dl, entrant, is_topcut_deck=False):
@@ -159,7 +168,7 @@ class Deck:
         modifying the object in-place.
         """
         card_o["card"] = card_o["card"].strip()
-        card_o["card"] = fix_case(card_o["card"])
+        card_o["card"] = carddata.fix_case(card_o["card"])
         if card_o["card"] in BANLIST:
             card_o["banned"] = True
         if card_o["card"] in REMOVED_FROM_PRXY.keys():
@@ -186,7 +195,10 @@ class Deck:
                 if card_o["card"] == "Gate of Alterity":
                     card_o["card"] = "Polaris, Twinkling Cauldron"
 
-        for section in ("main", "material", "sideboard"):
+        if "song" not in self.dl.keys():
+            self.dl["song"] = []
+
+        for section in ("main", "material", "sideboard", "song"):
             for card_o in self.dl[section]:
                 self.fix_card_o(card_o)
             # Some people list tokens/masteries in their deck list by accident.
@@ -197,10 +209,15 @@ class Deck:
 
         if len(self.dl["material"]) > 12:
             self.invalid_decklist = True
+        elif len(self.dl["song"]) > 4:
+            self.invalid_decklist = True
+        elif len(set([card_o["card"] for card_o in self.dl["song"]])) != len(self.dl["song"]):
+            # Duplicate song in song deck not allowed
+            self.invalid_decklist = True
         else:
             # TODO: TBD what to do about decklists with accidentally no spirit
             self.invalid_decklist = False
-
+        
     def count_cards(self):
         """
         Count various quantities of cards in the deck, such as the number
@@ -253,16 +270,17 @@ class Deck:
         for card_o in self.side:
             card = carddata[card_o["card"]]
             b += card_o["quantity"]
-            if is_material(card_o["card"]):
-                p += 3 * card_o["quantity"]
-            else:
-                p += 1 * card_o["quantity"]
+            p += card_o["quantity"] * carddata.sideboard_points(card_o["card"])
             if "GUN" in card.get("subtypes",[]):
                 self.guns += 1
         self.side_total = b
         self.side_points = p
         if self.side_points > 15 and self.date >= SIDEBOARD_15PT_DATE:
             self.invalid_decklist = True
+
+        self.song_total = 0
+        for card_o in self.song:
+            self.song_total += card_o["quantity"] # Should be 1, like mat decks
 
     def quantity_of(self, cardname, search_sections=("material","main")):
         """
@@ -281,10 +299,7 @@ class Deck:
         the deck. Cards score 1 point per copy, triple for material deck cards,
         1/3 points for copies in the sideboard.
         """
-        if is_material(cardname):
-            type_multiplier = 3
-        else:
-            type_multiplier = 1
+        type_multiplier = carddata.sideboard_points(cardname)
         card_quant_mat_main = self.quantity_of(cardname)
         card_quant_side = self.quantity_of(cardname, search_sections=("sideboard",))
         card_score = type_multiplier * (
@@ -299,9 +314,11 @@ class Deck:
         in which parts of the deck, where 1.0 is the maximum number of copies
         allowed.
         """
-        if is_material(cardname):
+        if carddata.sideboard_points(cardname) == 3:
+            # mat deck and song cards are both 3pts × 1 copy
             max_card_score = 3
         else:
+            # main deck cards are 1pt × up to 4 copies
             max_card_score = 4
         return self.card_score(cardname) / max_card_score
 
@@ -319,9 +336,10 @@ class Deck:
         Calculate a fast hash of this deck's decklist, to aid similarity comparisons
         """
         dlstr = ""
-        for cat in ("material", "main", "sideboard"):
+        for cat in ("material", "main", "sideboard", "song"):
             for card_o in self.dl[cat]:
                 dlstr += f"{card_o['quantity']} {card_o['card']}\n"
+
         dlbytes = dlstr.encode("utf-8")
         self.hash = xxh64(dlbytes).hexdigest()
 
@@ -332,6 +350,7 @@ class Deck:
         T = total points in the larger deck.
         Points are calculated as follows:
         Material deck cards are 3 points
+        Song deck cards, if present, are 3 points
         Main deck cards are 1 point per copy of a card
         Sideboard cards are scored the same except at ⅔ value since
             they're available for 2 games in a best of 3.
@@ -351,7 +370,7 @@ class Deck:
         t = max(total_me, total_them)
 
         s = 0
-        for sect,mult in (("material", 3), ("main", 1), ("sideboard", 1)):
+        for sect,mult in (("material", 3), ("main", 1), ("sideboard", 1), ("song", 3)):
             # Optimization since comparing deck similarity is pretty slow:
             # iterate both lists in parallel (they should be sorted at this point)
             # which should cut down on the calls to quantity_of on maindeck
@@ -360,7 +379,6 @@ class Deck:
             imax = len(self.dl[sect])
             jmax = len(other_deck.dl[sect])
             while i < imax and j < jmax:
-                # TODO: make prize spirits to count the same as basic spirits?
                 card_o = self.dl[sect][i]
                 them_o = other_deck.dl[sect][j]
                 # Use rank_card instead of comparing names so sure prize spirits don't screw up the ordering
@@ -375,7 +393,7 @@ class Deck:
                 q_me = card_o["quantity"]
                 q_them = them_o["quantity"]
                 if sect == "sideboard":
-                    if is_material(card_o["card"]):
+                    if carddata.sideboard_points(card_o["card"]) == 3:
                         use_mult = 2 # ⅔ * 3
                     else:
                         use_mult = 2/3
@@ -437,7 +455,8 @@ class Deck:
         """
         Given a HipsterDB (for a given point in time), calculate this deck's
         hipster rating, which is based on how popular the cards in it are,
-        normalized to a (12 card mat, 60 card main, 15 point side) deck size
+        normalized to a (12 card mat, 60 card main, 15 point side) deck size.
+        If song deck is present, weights are also normalized to 4 cards.
         """
         self.hipster = 0
         mat_weight = 1 / (self.mat_total / 12)
@@ -447,19 +466,26 @@ class Deck:
         for card_o in self.main:
             self.hipster += hdb.score(card_o["card"]) * card_o["quantity"] * main_weight
         for card_o in self.side:
-            if is_material(card_o["card"]):
-                type_multiplier = 3
-            else:
-                type_multiplier = 1
+            type_multiplier = carddata.sideboard_points(card_o["card"])
             self.hipster += hdb.score(card_o["card"]) * card_o["quantity"] * type_multiplier
-        # 111 is the total point score for a 12/60/15 size deck
-        self.hipster = round(self.hipster / 111, 1)
+        if self.song_total:
+            song_weight = 1 / ( self.song_total / 4)
+            # 123 is the total point score for 12/60/15 + 4-card song deck
+            baseline_score = 123
+        else:
+            # 111 is the total point score for a 12/60/15 size deck
+            baseline_score = 111
+            song_weight = 1
+        for card_o in self.song:
+            self.hipster += hdb.score(card_o["card"]) * song_weight * 3
+            
+        self.hipster = round(self.hipster / baseline_score, 1)
         return self.hipster
 
     def calc_price(self):
         total_price = 0
         prices_unavailable = []
-        for sect in ("material", "main", "sideboard"):
+        for sect in ("material", "main", "sideboard", "song"):
             for card_o in self.dl[sect]:
                 price = pricedb.get_card_price(card_o["card"], sub_prizes=True)
                 if price:
@@ -482,11 +508,12 @@ class Deck:
                 "material": [],
                 "main": [],
                 "sideboard": [],
+                "song": [],
                 "references": []
             }
         }
         raw_refs = []
-        for section in ("main", "material", "sideboard"):
+        for section in ("main", "material", "sideboard", "song"):
             for card_o in self.dl[section]:
                 raw_refs += get_card_references(card_o["card"])
                 j_card = {
@@ -638,6 +665,14 @@ class Deck:
         """
         for card_o in self.dl["sideboard"]:
             yield card_o
+    
+    @property
+    def song(self):
+        """
+        Iterate the song deck, returning card objects
+        """
+        for card_o in self.dl["song"]:
+            yield card_o
 
     @property
     def refs(self):
@@ -647,7 +682,7 @@ class Deck:
         """
         unique_refs = {}
         for card_o in self.main:
-            for section in ("main", "material", "sideboard"):
+            for section in ("main", "material", "sideboard", "song"):
                 for card_o in self.dl[section]:
                     for raw_ref in get_card_references(card_o["card"]):
                         unique_refs[raw_ref["name"]] = raw_ref
