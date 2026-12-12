@@ -327,7 +327,7 @@ class Deck:
         """
         Add card image links to the decklist data
         """
-        for cat in ("material", "main", "sideboard"):
+        for cat in ("material", "main", "sideboard", "song"):
             for card_o in self.dl[cat]:
                 card_o["img"] = get_card_img(card_o["card"], at=self.entrant.evt_time)
 
@@ -640,6 +640,8 @@ class Deck:
         for card_o in self.dl["material"]:
             yield card_o["card"]
         for card_o in self.dl["main"]:
+            yield card_o["card"]
+        for card_o in self.dl["song"]:
             yield card_o["card"]
 
     @property

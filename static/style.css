@@ -411,6 +411,9 @@ table {
     height: calc(80vh - 100px);
     overflow: auto;
 }
+.with-topcut .decklist-viewbox {
+    height: calc(80vh - 135px);
+}
 
 .decklist .cardimg,
 .top-cards .cardimg,
@@ -428,6 +431,12 @@ table {
     height: 175px;
     border-radius: 3%;
     box-shadow: var(--lesser-shadow);
+}
+.decklist .song-spacer {
+    /* display: inline-block;
+    position: relative;
+    width: 125px; */
+    display: none;
 }
 
 .top-cards {
@@ -678,6 +687,7 @@ fieldset label {
     font-size: 12px;
     font-weight: lighter;
     margin-left: 20px;
+    margin-right: 20px;
 }
 
 .lineage-display {
@@ -1508,6 +1518,12 @@ a.achievement {
 .champslice.champ-arisanna .champdisplay-inner {
     background-image: url("champ/arisanna.png");
 }
+.champslice.champ-beatrice .champdisplay-inner {
+    background-image: url("champ/beatrice.png");
+}
+.champslice.champ-casella .champdisplay-inner {
+    background-image: url("champ/casella.png");
+}
 .champslice.champ-ciel .champdisplay-inner {
     background-image: url("champ/ciel.png");
 }
@@ -1601,6 +1617,9 @@ a.achievement {
 .arche-penguin-mill {
     background-image: url("bg/penguin-mill.jpg");
 }
+.arche-arcane-cleric {
+    background-image: url("bg/arcane-cleric.jpg");
+}
 .arche-arcane-mage {
     background-image: url("bg/arcane-mage.jpg");
 }
@@ -1625,8 +1644,11 @@ a.achievement {
 .arche-shadowstrike {
     background-image: url("bg/shadowstrike.jpg");
 }
-.arche-neos {
-    background-image: url("bg/neos.jpg");
+.arche-neos-guardian {
+    background-image: url("bg/neos-guardian.jpg");
+}
+.arche-neos-tamer {
+    background-image: url("bg/neos-tamer.jpg");
 }
 .arche-beast {
     background-image: url("bg/beast.jpg");
@@ -1992,8 +2014,16 @@ a.achievement {
         width: calc(100vw - 10px);
         height: calc(90vh - 10px);
     }
+    .with-topcut .decklist-viewbox {
+        height: calc(90vh - 40px);
+    }
     .decklist .cardimg, .decklist .cardimg img {
         width: 120px;
+        height: 168px;
+    }
+
+    .decklist .song-spacer {
+        width: 60px;
         height: 168px;
     }
     .deck-card-counts {

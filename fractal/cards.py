@@ -36,36 +36,40 @@ RARITIES = {
     9: "CPR"
 }
 
+# When a card is erratad multiple times, they must be listed oldest first
 ERRATA = {
-    "Stonescale Band": {
+    "Stonescale Band": [{
         "before": 1722841200000, # 2024-08-05
         "img": "https://api.gatcg.com/cards/images/stonescale-band-prxy-002.jpg"
-    },
+    }],
 
-    "Scepter of Lumina": {
+    "Scepter of Lumina": [{
         "before": 1741334400000, #2025-03-07
         "img": "https://api.gatcg.com/cards/images/scepter-of-lumina-prxy-001.jpg"
-    },
+    }],
 
-    "Polaris, Twinkling Cauldron": {
+    "Polaris, Twinkling Cauldron": [{
         "before": 1753419600000, #2025-07-25 in CST
         "img": "https://api.gatcg.com/cards/images/polaris-twinkling-cauldron-prxy-006.jpg"
-    },
+    }],
 
-    "Mantle of the Abyss": {
+    "Mantle of the Abyss": [{
         "before": 1776661200000, #2026-04-20 in CDT
         "img": "https://api.gatcg.com/cards/images/variants/Px9rTt07vl.jpg"
-    },
+    }],
 
-    "Clarent, Reimagined": {
+    "Clarent, Reimagined": [{
         "before": 1782709200000, #2026-06-29 in CDT
         "img": "https://api.gatcg.com/cards/images/variants/ZjCXXfOcPi.jpg"
-    },
+    },{
+        "before": 1796965200000, # 2026-12-11 in CDT
+        "img": "https://api.gatcg.com/cards/images/variants/Gn4makgRO9.jpg"
+    }],
 
-    "Reciprocity, Dorumegia's Call": {
+    "Reciprocity, Dorumegia's Call": [{
         "before": 1782709200000, # also 2026-06-29 in CDT
         "img": "https://api.gatcg.com/cards/images/variants/8aOty0f2az.jpg"
-    },
+    }],
 }
 
 BANLIST = [
@@ -84,10 +88,11 @@ BANLIST = [
     "Carpsong Coda",
     "Grim Pastiche",
     "Ranger Strides",
+    "Chalice of Blood",
     # Seasonal banlist:
-    "Baleful Oblation",
-    "Spirit Blade: Ascension",
-    "Fabled Azurite Fatestone",
+    "Burst Asunder",
+    "Abnegation",
+    "Mend Flesh",
 ]
 
 INTRODUCED_IN_PRXY = [

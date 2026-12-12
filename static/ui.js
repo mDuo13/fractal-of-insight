@@ -1278,6 +1278,12 @@ function omniformat(dl) {
     for (const card_o of dl.cards.main) {
         s += `${card_o.quantity} ${card_o.name}\n`
     }
+    if (dl.cards.song) {
+        s += "\n# Song Deck\n"
+        for (const card_o of dl.cards.song) {
+            s += `${card_o.quantity} ${card_o.name}\n`
+        }
+    }
     s += "\n# Sideboard\n"
     for (const card_o of dl.cards.sideboard) {
         s += `${card_o.quantity} ${card_o.name}\n`
@@ -1312,6 +1318,10 @@ async function loaddecklist(deck) {
         sb_count += card_o.quantity
         sb_points += CARDDATA[card_o.name].mat ? 3 : card_o.quantity
     }
+    let song_total = 0
+    for (const card_o of dl.cards.song) {
+        song_total += card_o.quantity
+    }
 
     dlel.innerHTML = `
         <button class="prev-deck-btn" onclick="show_previous_deck_dyn(this)" title="Previous deck">⏮</button>
@@ -1322,7 +1332,7 @@ async function loaddecklist(deck) {
             <a class="permalink" href="#${d_id}" onclick="copypermalink()">🔗</a>
             <h3>${deck.p_name} #${deck.p_id}'s ${deck.d_name} (${deck.evt_name})${deck.topcut ? ' (Top cut list)' : ''}</h3>
             <div class="decklist-viewbox">
-                <h4>Materials <span class="cardcount">(${dl.cards.material.length} cards)</span></h4>
+                <h4>Materials <span class="cardcount">(${dl.cards.material.length} cards)</span>${song_total ? ' &amp; Songs <span class="cardcount">('+song_total+' cards)</span>' : ''}</h4>
                 <ul class="deck_txt material collapse"></ul>
                 <div class="deck_gfx material"></div>
                 <h4>Maindeck <span class="cardcount">(${maindeck_total} cards)</span></h4>
@@ -1379,6 +1389,15 @@ async function loaddecklist(deck) {
         )
         dlel.querySelector(".deck_txt.maindeck").innerHTML += `
             <li>${card_o.quantity}× ${card_o.name}</li>
+        `
+    }
+    for (const card_o of dl.cards.song) {
+        // Append songs to material deck section
+        dlel.querySelector(".deck_gfx.material").appendChild(
+            cardimg(card_o, (card_o.quantity==1))
+        )
+        dlel.querySelector(".deck_txt.material").innerHTML += `
+            <li>${card_o.name}</li>
         `
     }
     for (const card_o of dl.cards.sideboard) {

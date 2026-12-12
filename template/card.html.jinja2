@@ -33,10 +33,12 @@
                 <span class="card-current">(Current)</span>
                 <img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="300" height="420" />
             </div>
+            {% for old_version in ERRATA[card.name]|reverse %}
             <div class="cardimg">
-                <span class="card-before-errata">(Before errata)</span>
-                <img src="{{ERRATA[card.name].img}}" alt="{{card.name|urlencode}} (Before errata)" loading="eager" width="300" height="420" />
+                <span class="card-before-errata">{% if loop.last %}(Original){% else %}(Previous version){% endif %}</span>
+                <img src="{{old_version.img}}" alt="{{card.name|urlencode}} (Before errata)" loading="eager" width="300" height="420" />
             </div>
+            {% endfor %}
         </li>
     {% else %}
         <li><div class="cardimg"><img src="{{card.img}}" alt="{{card.name|urlencode}}" loading="eager" width="300" height="420" /></div></li>

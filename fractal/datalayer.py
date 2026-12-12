@@ -89,7 +89,7 @@ def sideload_deck(p_id, evt_id, fname=None):
     with open(fname) as f:
         dl_txt = f.read()
 
-    deck = {"material": [], "main": [], "sideboard": []}
+    deck = {"material": [], "main": [], "sideboard": [], "song": []}
     active_deck = None
     for line in dl_txt.split("\n"):
         cm = COMMENT_REGEX.match(line)
@@ -101,6 +101,8 @@ def sideload_deck(p_id, evt_id, fname=None):
                 active_deck = deck["main"]
             elif comment in ("sideboard", "side"):
                 active_deck = deck["sideboard"]
+            elif comment in ("song deck", "song"):
+                active_deck = deck["song"]
             else:
                 warning("Decklist comment other than mat/main/side indicator")
         elif line.strip():
@@ -135,9 +137,10 @@ def get_card_img(cardname, at=0, from_set_group=None):
     if at == 0:
         at = time()*1000
     if cardname in ERRATA.keys():
-        errata = ERRATA[cardname]
-        if errata.get("before") > at:
-            return errata["img"]
+        errata_options = ERRATA[cardname]
+        for eopt in errata_options:
+            if eopt.get("before") > at:
+                return eopt["img"]
 
     card_info = carddata.get(cardname)
     if card_info and from_set_group and from_set_group != "Other":

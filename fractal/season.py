@@ -180,6 +180,7 @@ class Format(Season):
 
 
 SEASONS = {
+    ".asphodel/cantabile": "CBL",
     ".asphodel/paradise": "PRD",
     "Radiant Origins": "RDO",
     "Phantom Monarchs": "PTM",
@@ -343,6 +344,12 @@ add_format("PRD Release",
 )
 add_format("PRD + DTR Alter",
     start="2026-10-16",
+    end="2026-12-11",
     season="PRD",
     desc="DTR Alter Edition released."
+)
+add_format("CBL Release",
+    start="2026-12-11",
+    season="CBL",
+    desc=".asphodel/cantabile released alongside Casella: Sky's Cantatrice and Beatrice: Master Directive Re:Collection decks; Chalice of Blood banned; Tort, Hunter's Partner added to Proxia's Vault; Clarent, Reimagined received (more) errata; seasonal banlist rotated, with Burst Asunder, Abnegation, and Mend Flesh seasonally banned."
 )

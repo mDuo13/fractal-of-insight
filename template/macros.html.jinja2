@@ -444,24 +444,29 @@
 {% endif %}
 <div class="decklist collapse" id="{{id}}">
     <button class="prev-deck-btn" onclick="show_previous_deck(this)" title="Previous deck"{% if is_first %} disabled="disabled"{% endif %}>⏮</button>
-    <div class="decklist-inner">
+    <div class="decklist-inner{% if p.deck and p.topcut_deck %} with-topcut{% endif %}">
         <button class="closeX" onclick="closedecklist('#{{id}}')">❌</button>
         <button class="toggle_gfx_btn" onclick="togglegfx()">📝</button>
         <button class="omniexport_btn" onclick="omnidexexport('#{{id}} .omniexport')"><img alt="Export" title="Omnidex Export (copy to clipboard)" src="/static/export.svg" width="24" height="24" /></button>
         <a class="permalink" href="#{{id}}" onclick="copypermalink()">🔗</a>
         {% if p.deck and p.topcut_deck %}
         <div class="tabs">
-            <button class="tab{% if not use_topcut_deck %} activetab{% endif %}" onclick="opendecklist('#{{id_swiss}}')">Swiss decklist</button>
-            <button class="tab{% if use_topcut_deck %} activetab{% endif %}" onclick="opendecklist('#{{id_topcut}}')">Top cut decklist</button>
+            <button class="tab{% if not use_topcut_deck %} activetab{% endif %}" onclick="opendecklist('#{{id_swiss}}')">Swiss</button>
+            <button class="tab{% if use_topcut_deck %} activetab{% endif %}" onclick="opendecklist('#{{id_topcut}}')">Top cut</button>
         </div>
         {% endif %}
         <h3>{{p.username}}'s {{deck}}{% if external %} ({{event.name}}){% endif %}{% if use_topcut_deck %} (Top cut list){% endif %}</h3>
         <div class="decklist-viewbox">
-            <h4>Materials <span class="cardcount">({{deck.mat_total}} cards)</span></h4>
+            <h4>Materials <span class="cardcount">({{deck.mat_total}} cards)</span>{% if deck.song_total %} &amp; Songs <span class="cardcount">({{deck.song_total}})</span>{% endif %}</h4>
             <ul class="deck_txt collapse">
                 {% for card_o in deck.mat %}
                 <li>{{card_o["card"]}}</li>
                 {% endfor %}
+                {% if deck.song_total %}
+                    {% for card_o in deck.song %}
+                <li>{{card_o["card"]}}</li>
+                    {% endfor %}
+                {% endif %}
             </ul>
             <div class="deck_gfx">
                 {% for card_o in deck.mat %}
@@ -471,6 +476,16 @@
                     {{ cardimg(card_o) }}
                 {% endif %}
                 {% endfor %}
+                {% if deck.song_total %}
+                    <span class="song-spacer">&nbsp;</span>
+                    {% for card_o in deck.song %}
+                    {% if card_o["quantity"] == 1 %}
+                        {{ cardimg(card_o, hide_overlay=True) }}
+                    {% else %}
+                        {{ cardimg(card_o) }}
+                    {% endif %}
+                    {% endfor %}
+                {% endif %}
             </div>
             <h4>Maindeck <span class="cardcount">({{deck.main_total}} cards)</span></h4>
             <ul class="deck_txt collapse">
@@ -520,6 +535,12 @@
 {%+ for card_o in deck.main +%}
 {{card_o["quantity"]}} {{card_o["card"]}}
 {%- endfor +%}
+
+{% if deck.song_total %}# Song Deck
+{%+ for card_o in deck.song +%}
+{{card_o["quantity"]}} {{card_o["card"]}}
+{%- endfor -%}
+{% endif +%}
 
 # Sideboard
 {%+ for card_o in deck.side +%}

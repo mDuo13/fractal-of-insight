@@ -41,16 +41,9 @@ When you have the necessary data downloaded, you can do interactive queries in t
 
 ## TODO / Planned Features
 
-- add casella and beatrice graphics, archetypes. rename clashing archetypes
-- implement song decks
-    - reading decklists (API, sideload)
-    - displaying decklists (py, js)
-    - similarity rating of decks
-    - wielder & sideboard point calculations
-    - top cards?
+- fully support song decks
+    - top cards
     - decklist delta
-    - archetype identification??
-- update season/format and banlist info
 
 - refine archetype classification
     - use machine-learning clustering to identify archetypes?
@@ -98,3 +91,4 @@ When you have the necessary data downloaded, you can do interactive queries in t
     - make official API use more natural and deprecate the old internal v1 format
 - make the crawler by default handle big gaps in events (e.g. 60730 through 60758) correctly?
 - display archetype price info, broken down by season or format
+- fix bug where carddata is missing info for cards that were only ever played in a worlds top-cut list

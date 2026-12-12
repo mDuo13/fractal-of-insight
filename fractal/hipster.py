@@ -22,12 +22,17 @@ class HipsterDB:
             card_points = d.card_score_rate(card_o["card"])
             self.cards[card_o["card"]] += card_points
         
+        for card_o in d.song:
+            card_points = d.card_score_rate(card_o["card"])
+            self.cards[card_o["card"]] += card_points
+
         for card_o in d.side:
             if card_o["card"] in d:
                 # Skip cards already counted for existing in main/mat decks
                 continue
             card_points = d.card_score_rate(card_o["card"])
             self.cards[card_o["card"]] += card_points
+        
         
         self.decks_pending_rating.append(d)
     

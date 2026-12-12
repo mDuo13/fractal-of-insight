@@ -689,6 +689,25 @@ add_archetype(
         "Rai, Archmage",
         "Lorraine, Spirit Ruler",
         "Sabela, Gossamer Penance",
+        "Casella, Sky's Cantatrice",
+    ],
+    shortname="Arcane"
+)
+
+add_archetype(
+    "Arcane Cleric",
+    [
+        "Let My Thunder Be Heard",
+        "Thunderbolt Oratorio",
+        "Voxilis Progression",
+        "Sonic Boom, Thunder's Echo",
+        "Voxilis Finale Ultimo",
+        "Electra, Stormlight Beacon",
+        "Final Refrain",
+    ],
+    exclude_cards=[
+        "Rai, Archmage",
+        "Lorraine, Wandering Warrior",
     ],
     shortname="Arcane"
 )
@@ -871,8 +890,8 @@ shadowstrike.add_subtype(
     ]
 )
 
-neos = add_archetype(
-    "Neos",
+neosg = add_archetype(
+    "Neos Guardian",
     [
         "Atmos Armor Type-Ares",
         "Cordelia, Aurous Kaiser",
@@ -884,9 +903,11 @@ neos = add_archetype(
     ],
     exclude_cards=[
         "Beguiling Coup", # Aside: this doesn't even work the way you want it to
+        "Beatrice, Program Architect"
     ]
 )
-# neos.add_subtype(
+
+# neosg.add_subtype(
 #     "Domains",
 #     [
 #         "Wayfinder's Map",
@@ -896,6 +917,26 @@ neos = add_archetype(
 #         "DOMAIN": 10
 #     },
 # )
+
+add_archetype(
+    "Neos Tamer",
+    [
+        "Evil Claw-Calcabrina",
+        "Evil Claw-Malacoda",
+        "Progenerator Overseer",
+        "Programmatica Prime",
+        "Singularity Directive",
+        "Machine Replicator",
+        "Convoking Slime",
+        "Protocol/VIRUS",
+    ],
+    exclude_cards=[
+        "Silvie, Slime Sovereign"
+    ],
+    shortname="Neos"
+)
+# Note: keep an eye out for Virgilian Prime combo archetypes
+# including non-Beatrice versions of the combo
 
 add_archetype(
     "Beast",
