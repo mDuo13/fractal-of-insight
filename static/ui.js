@@ -341,6 +341,22 @@ function update_evt_filtering() {
     })
 }
 
+function invert_filter(label) {
+    const nel = document.getElementById(label.attributes.for.value+"-neg")
+    if (!nel) {
+        console.warn(`Not prepared to negate filter ${label.attributes.for.value}`)
+        return
+    }
+    if (nel.value == "1") {
+        nel.value = ""
+        label.classList.remove("inverted")
+    } else {
+        nel.value = "1"
+        label.classList.add("inverted")
+    }
+    update_card_explore_filters()
+}
+
 function copypermalink() {
     toclipboard(window.location)
 }
@@ -434,12 +450,24 @@ const NMF = { // Nullable Minified Fields
 }
 let MINDEX
 let SET_GROUPS
+// const CLASSES = [
+//     "ANOMALY",
+//     "ASSASSIN",
+//     "CLERIC",
+//     "GUARDIAN",
+//     "MAGE",
+//     "RANGER",
+//     "TAMER",
+//     "WARRIOR",
+// ]
+// let SUBTYPES
 async function load_mindex() {
     // Load a minified version of index
     try {
         const minified_data = await (await fetch("/card/mindex.json")).json()
         SET_GROUPS = minified_data["__SET_GROUPS"]
         const full_index = {}
+        // const stset = new Set()
         for (cardname in minified_data) {
             if (cardname == "__SET_GROUPS") {
                 continue
@@ -470,8 +498,15 @@ async function load_mindex() {
                 const shortest_setcode = matching_sets.reduce((a, b) => a.length <= b.length ? a : b)
                 full_index[cardname].from_set = shortest_setcode
             }
+            // // Extend list of card subtypes, except classes
+            // for (const st of c.st) {
+            //     if (!CLASSES.includes(st)) {
+            //         stset.add(st)
+            //     }
+            // }
         }
         MINDEX = full_index
+        // SUBTYPES = [...stset]
     } catch (err) {
         console.error("Error loading data files. Card list may not load correctly.", err)
     }
@@ -565,6 +600,17 @@ function filter_type(filt_type, card) {
         return true
     } else {
         if (card.types.includes(filt_type)) {
+            return true
+        }
+        return false
+    }
+}
+
+function filter_subtype(filt_subtype, card) {
+    if (filt_subtype == "any") {
+        return true
+    } else {
+        if (card.subtypes.includes(filt_subtype)) {
             return true
         }
         return false
@@ -689,17 +735,31 @@ function filter_sideboard(filt_sb, card) {
     }
 }
 
+function filter_nonstd(filt_checked, card) {
+    if (filt_checked) {
+        return true
+    }
+    if (card.banned == 2) {
+        return false
+    }
+    return true
+}
+
 const CARD_FILTERS = {
     "#filt-inset": filter_in_set,
     "#filt-fromset": filter_from_set,
     "#filt-el": filter_element,
     "#filt-class": filter_class,
     "#filt-type": filter_type,
+    "#filt-subtype": filter_subtype,
     "#filt-name": filter_name,
     "#filt-effect": filter_effect,
     "#filt-arche": filter_arche,
     "#filt-sideboard": filter_sideboard,
     "#filt-minapps": filter_min_appearances,
+}
+const CHECKBOX_FILTERS = {
+    "#filt-nonstd": filter_nonstd,
 }
 const MORE_CARD_FILTERS = {
     // More complex than a single step filter
@@ -717,7 +777,12 @@ async function update_card_explore_filters() {
     let result_cards = Object.values(MINDEX)
     
     for ( filt_q in CARD_FILTERS ) {
-        result_cards = result_cards.filter( (card) => CARD_FILTERS[filt_q](
+        const nel = document.querySelector(filt_q+"-neg")
+        let is_negated = false
+        if (nel && nel.value == "1") {
+            is_negated = true
+        }
+        result_cards = result_cards.filter( (card) => is_negated ^ CARD_FILTERS[filt_q](
             document.querySelector(filt_q).value,
             card
         ))
@@ -725,6 +790,10 @@ async function update_card_explore_filters() {
     result_cards = result_cards.filter( (card) => filter_rarity(
         document.querySelector("#filt-rarity").value,
         document.querySelector("#filtop-rarity-op").value,
+        card
+    ))
+    result_cards = result_cards.filter( (card) => filter_nonstd(
+        document.querySelector("#filt-nonstd").checked,
         card
     ))
 
@@ -749,8 +818,13 @@ async function update_card_explore_filters() {
             card.quantity = CARDDATA[card.name]?.price || "?"
             card.sortquantity = cmpable_price(card.name)
         } else if (sort_stat == "wr-alltime") {
-            card.quantity = CARDDATA[card.name]?.wr + "%" || "N/A"
-            card.sortquantity = CARDDATA[card.name]?.wr || 0
+            if (card.quantity = CARDDATA[card.name]?.wr == -1) {
+                card.quantity = "N/A"
+                card.sortquantity = -1
+            } else {
+                card.quantity = CARDDATA[card.name]?.wr + "%" || "N/A"
+                card.sortquantity = CARDDATA[card.name]?.wr || 0
+            }
         } else if (sort_stat == "wr-60d") {
             if (card.quantity = CARDDATA[card.name]?.wr60 == -1) {
                 card.quantity = "N/A"
@@ -793,19 +867,29 @@ async function update_card_explore_filters() {
 function update_explorer_url() {
     const params = new URLSearchParams()
     for (filt in CARD_FILTERS) {
+        const el = document.querySelector(filt)
+        const nel = document.querySelector(filt+"-neg")
+        let neg = ""
+        if (nel && nel.value == "1") {
+            neg = "!"
+        }
+        const qp = filt.slice(6)
+        set_param_from_field(params, qp, el, neg)
+    }
+    for (filt in CHECKBOX_FILTERS) {
         const qp = filt.slice(6)
         const el = document.querySelector(filt)
-        set_param_from_field(params, qp, el)
+        set_param_from_field(params, qp, el, "")
     }
     for (filt in MORE_CARD_FILTERS) {
         const qp = filt.slice(6)
         const el = document.querySelector(filt)
-        set_param_from_field(params, qp, el)
+        set_param_from_field(params, qp, el, "")
     }
     for (filt of FILTER_MODS) {
         const qp = filt.slice(8)
         const el = document.querySelector(filt)
-        set_param_from_field(params, qp, el)
+        set_param_from_field(params, qp, el, "")
     }
     const sort_radios = document.getElementsByName("card-sort")
     if (!sort_radios[0].checked) { // assuming first sort option is the default
@@ -826,14 +910,22 @@ function update_explorer_url() {
 
 function reset_explore_filters() {
     for (filt of ["#filt-inset", "#filt-fromset", "#filt-el", 
-        "#filt-rarity", "#filt-class", "#filt-type", "#filt-arche",
+        "#filt-rarity", "#filt-class", "#filt-type", "#filt-subtype", "#filt-arche",
         "#filt-sideboard"]) {
         const el = document.querySelector(filt)
         if (el) { el.value = "any" }
+        const nel = document.querySelector(filt+"-neg")
+        if (nel) { nel.value = "" }
     }
     for (filt of ["#filt-effect", "#filt-name"]) {
         const el = document.querySelector(filt)
         if (el) { el.value = "" }
+    }
+    for (filt of ["#filt-nonstd"]) {
+        const el = document.querySelector(filt)
+        if (el) {
+            el.checked = false
+        }
     }
     document.querySelector("#filt-minapps").value = 0
     update_card_explore_filters()
@@ -850,6 +942,19 @@ function display_explore_results(cardlist) {
 }
 
 function set_field_from_param(el, val) {
+    let neg = false
+    if (val && val.slice(0,1) == "!") {
+        neg = true
+        val = val.slice(1)
+        const nel = document.getElementById(el.id+"-neg")
+        if (nel) {
+            nel.value = "1"
+            const lbl = document.querySelector(`label[for="${el.id}"]`)
+            if (lbl) {
+                lbl.classList.add("inverted")
+            }
+        }
+    }
     if (el.nodeName == "SELECT") {
         // Don't try to set a select to an option that's not in the list
         if (Array.from(el.options).map(x => x.value).includes(val)) {
@@ -861,26 +966,37 @@ function set_field_from_param(el, val) {
         } else {
             el.value = val
         }
+    } else if (el.type == "checkbox") {
+        if (val) {
+            el.checked = true
+        } else {
+            el.checked = false
+        }
     } else {
         // Can just set it directly for text fields
         el.value = val
     }
 }
 
-function set_param_from_field(params, qp, el) {
+function set_param_from_field(params, qp, el, neg) {
     if (el.nodeName == "SELECT") {
         if (el.value != el.options[0].value) {
-            params.set(qp, el.value)
+            params.set(qp, neg+el.value)
         }
     } else if (el.type == "text") {
         let qv = el.value.trim()
         if (qv) {
-            params.set(qp, qv)
+            params.set(qp, neg+qv)
         }
     } else if (el.type == "number") {
         // FF: support defaults other than 0?
         if (el.valueAsNumber != 0) {
-            params.set(qp, el.value)
+            params.set(qp, neg+el.value)
+        }
+    } else if (el.type == "checkbox") {
+        // Checkboxes don't support negation
+        if (el.checked) {
+            params.set(qp, 1)
         }
     }
 }
@@ -1767,6 +1883,7 @@ ready(() => {
         selected_players_list = playerdata
     }
 
+    const holdToInvertTime = 1500
     const explorercontrols = document.querySelector("#explorer-controls")
     if (explorercontrols) {
         explorercontrols.querySelectorAll("input").forEach(
@@ -1775,6 +1892,23 @@ ready(() => {
         explorercontrols.querySelectorAll("select").forEach(
             el => el.addEventListener("change", update_card_explore_filters)
         )
+        explorercontrols.querySelectorAll("label").forEach( (label) => {
+            let pressTimer
+            label.addEventListener("pointerdown", (event) => {
+                // Don't trigger when clicking on the actual select element
+                if (event.target.nodeName == "SELECT") { return }
+                // console.log("Starting timeout to invert filter")
+                pressTimer = setTimeout( () => {invert_filter(label)}, holdToInvertTime)
+            })
+            label.addEventListener("pointerup", (event) => {
+                // console.log("Canceling filter invert")
+                clearTimeout(pressTimer)
+            })
+            label.addEventListener("pointercancel", (event) => {
+                // console.log("Canceling filter invert")
+                clearTimeout(pressTimer)
+            })
+        })
         load_explorer_query()
         update_card_explore_filters()
     }

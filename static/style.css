@@ -495,6 +495,8 @@ table {
     z-index: 4;
 }
 
+
+
 .decklist .cardimg:active::after,
 .decklist .cardimg.dblclicked::after {
     display: none;
@@ -1341,18 +1343,31 @@ a.achievement {
     right: 0;
 }
 
+.inverted::before {
+    content: "Not ";
+    color: #500;
+    font-weight: bold;
+}
+
 #card-result-list .cardimg {
-    vertical-align: bottom;
+    vertical-align: top;
     padding: 5px;
 }
 #card-result-list .cardimg.dblclicked {
     width: auto;
+    height: 350px;
+    background: var(--ui-bg);
+    box-shadow: var(--main-shadow);
+    margin: 5px;
+    border-radius: 5px;
 }
 #card-result-list .cardimg.dblclicked .quant {
     display: none;
 }
 #card-result-list .cardimg.dblclicked > img {
     float: left;
+    width: 250px;
+    height: 350px;
 }
 #card-result-list .cardimg.banned::after {
     left: 6px;
@@ -2159,6 +2174,8 @@ a.achievement {
     }
     #card-result-list .cardimg.dblclicked {
         grid-column: span 2;
+        margin: 0;
+        box-shadow: unset;
     }
     #card-result-list .cardimg.dblclicked img {
         width: calc(50% + 4px);

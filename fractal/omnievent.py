@@ -251,18 +251,22 @@ class OmniEvent:
             if not pid or pid not in self.pdict.keys():
                 print(f"Refracted: bad player ID #{pid} for this event?")
                 continue
-            # TODO: validate round/stage data for achievement
+            # FF: validate round/stage data for achievement
     
     def day2players(self):
         if self.evt.get("keepN"): # Has API v1 style day 2 data
             keepN = self.evt["keepN"]
             # TODO: maybe use "prior drops" data to include players who
             # qualified but dropped without playing in day 2?
+            # (Note: I am not sure if this comment is out of date. I vaguely
+            # remember fixing this already, but it only applies to the old
+            # omnidex API, not the official one.)
             day2_start = keepN[0]['round']
             stage1 = self.evt['stages'][0]
             if len(stage1['rounds']) <= day2_start:
-                # TODO: is event 52638 an exception? what's up with that?
-                print("Day 2 cutoff not ready yet")
+                # Occasionally a store champs is structured this way but
+                # then is ended without actually going to a cut
+                # print("Day 2 cutoff not ready yet")
                 return
             d2r1pairings = stage1['rounds'][day2_start]["pairings"]
             d2players = [self.pdict[pid] for pid in d2r1pairings.values()]
@@ -615,7 +619,7 @@ class OmniEvent:
             if self.top_cut:
                 self.winner = self.top_cut[0]
             else:
-                print(f"No top cut for finished event with scheduled top cut? Omni ID #{self.id}")
+                # print(f"No top cut for finished event with scheduled top cut? Omni ID #{self.id}")
                 self.winner = self.players[0]
         if self.format == TEAM_STANDARD:
             self.winner = None # use self.winning_team instead

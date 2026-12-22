@@ -191,6 +191,7 @@ class PageBuilder:
             #get_card_img=get_card_img,
             ARCHETYPES=ARCHETYPES,
             RARITIES=RARITIES,
+            SUBTYPES=carddata.subtypes,
         )
 
     def write_champ(self, champstats):
@@ -229,11 +230,29 @@ class PageBuilder:
             }
             for c, cstat in ALL_CARD_STATS
         }
+        for c, card in carddata:
+            if c not in mcardstats.keys():
+                mcardstats[c] = {
+                    "a": 0,
+                    "wr": -1,
+                    "a60": 0,
+                    "wr60": -1,
+                    "price": pricedb.get_formatted_price(c),
+                    "mat": (1 if carddata.is_material(c) else 0),
+                    "rank": rank_card(card),
+                    "img": card["img"],
+                    "hipster": 100,
+                    "top_arche": "",
+                    "sb": 0,
+                }
         self.render_json(mcardstats, "card/carddata.json")
 
     def write_card_page(self, cardname, cardstat, price="", events=[]):
         price = pricedb.get_formatted_price(cardname)
-        sightings_json = self.format_sightings_json([p.deck for p in cardstat.appearances[:config.MAX_SIGHTINGS]])
+        if cardstat:
+            sightings_json = self.format_sightings_json([p.deck for p in cardstat.appearances[:config.MAX_SIGHTINGS]])
+        else:
+            sightings_json = ""
         self.render("card.html.jinja2", f"card/{slugify(cardname)}.html", card=carddata[cardname], cardstat=cardstat, events=events, ERRATA=ERRATA, BANLIST=BANLIST, card_price=price, sightings_json=sightings_json)
 
     def write_decklist_tts(self, deck):
@@ -475,7 +494,12 @@ class PageBuilder:
             self.write_player(p)
         self.write_player_index()
 
-        for cardname, cardstat in ALL_CARD_STATS:
+        # for cardname, cardstat in ALL_CARD_STATS:
+        for cardname, card in carddata:
+            if cardname in ALL_CARD_STATS:
+                cardstat = ALL_CARD_STATS[cardname]
+            else:
+                cardstat = None
             self.write_card_page(cardname, cardstat, events=self.events)
 
         for a in ARCHETYPES.values():

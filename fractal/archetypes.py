@@ -904,7 +904,8 @@ neosg = add_archetype(
     exclude_cards=[
         "Beguiling Coup", # Aside: this doesn't even work the way you want it to
         "Beatrice, Program Architect"
-    ]
+    ],
+    shortname="Neos"
 )
 
 # neosg.add_subtype(
@@ -1078,6 +1079,18 @@ add_archetype(
     [
         "Wildgrowth Feline",
         "Tempus Stalker",
+    ],
+    exclude_cards=[
+        # Try not to overlap w/ slimes
+        "Ethereal Slime",
+        "Storm Slime"
+    ]
+)
+
+add_archetype(
+    "Resonators",
+    [
+        "Forese, Fervid Cantor"
     ]
 )
 
@@ -1119,9 +1132,12 @@ add_archetype(
     [
         "Fabled Azurite Fatestone"
     ],
-    exclude_cards=[
-        "Rai, Archmage",
-    ]
+    require_combos=[[
+        # Other decks might banish the fatestone from mat deck, but only
+        # Guo Jia decks will flip it
+        "Guo Jia, Chosen Disciple",
+        "Fabled Azurite Fatestone",
+    ]],
 )
 add_archetype(
     "Genbu",

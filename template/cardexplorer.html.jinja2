@@ -37,8 +37,8 @@
             <input type="radio" name="card-sort" id="sort-price" value="price" />
             Price
         </label>
-        <label for="sort-hip">
-            <input type="radio" name="card-sort" id="sort-hip" value="hipster" />
+        <label for="sort-hipster">
+            <input type="radio" name="card-sort" id="sort-hipster" value="hipster" />
             Hipster Rating
         </label>
     </fieldset>
@@ -55,6 +55,8 @@
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-inset-neg" value="" />
+            
         <label for="filt-fromset" title="The set that first introduced the card, where available. Some sets have no new cards.">From set:
             <select id="filt-fromset">
                 <option value="any">(Any)</option>
@@ -66,6 +68,8 @@
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-fromset-neg" value="" />
+
         <label for="filt-el">Element(s):
             <select id="filt-el">
                 <option value="any">(Any)</option>
@@ -79,6 +83,8 @@
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-el-neg" value="" />
+
         <label for="filt-class">Class:
             <select id="filt-class">
                 <option value="any">(Any)</option>
@@ -89,16 +95,31 @@
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-class-neg" value="" />
+
         <label for="filt-type">Type:
             <select id="filt-type">
                 <option value="any">(Any)</option>
             {% for type_ in ['CHAMPION', 'REGALIA', 'ALLY', 'DOMAIN', 'WEAPON',
-                             'ITEM', 'UNIQUE', 'ACTION', 'PHANTASIA', 'ATTACK'
+                             'ITEM', 'UNIQUE', 'ACTION', 'PHANTASIA', 'ATTACK',
+                             'UNLOCKABLE'
             ] %}
                 <option value="{{type_}}">{{type_|title}}</option>
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-type-neg" value="" />
+
+        <label for="filt-subtype">Subtype:
+            <select id="filt-subtype">
+                <option value="any">(Any)</option>
+            {% for subtype_ in SUBTYPES %}
+                <option value="{{subtype_}}">{{subtype_|title}}</option>
+            {% endfor %}
+            </select>
+        </label>
+        <input type="hidden" id="filt-subtype-neg" value="" />
+
         <label for="filt-rarity">Rarity:
             <select id="filtop-rarity-op">
                 <option value="eq">=</option>
@@ -123,6 +144,8 @@
             {% endfor %}
             </select>
         </label>
+        <input type="hidden" id="filt-arche-neg" value="" />
+
         <label for="filt-sideboard" title="A card is considered often sideboarded if it's in the sideboard for at least 30% of its appearances.">Side/mainboard?
             <select id="filt-sideboard">
                 <option value="any">(Any)</option>
@@ -139,7 +162,12 @@
         <label for="filt-minapps">Min appearances:
             <input id="filt-minapps" type="number" value="0" min="0" />
         </label>
+        <label for="filt-nonstd">
+            <input id="filt-nonstd" type="checkbox" />
+            Include draft/pantheon exclusives
+        </label>
         <button id="filt-reset" onclick="reset_explore_filters()">(❌ Reset)</button>
+        <p class="explanation">(Some filter types can be inverted by pressing and holding the label.)</p>
     </fieldset>
 </section>
 

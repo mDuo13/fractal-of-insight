@@ -96,11 +96,12 @@ class Entrant:
                 exit(1)
 
         try:
-            # Omni no longer provides "isDecklistPublic", but we can still use it to bypass a lookup with old data
+            # For events w/o isDecklistPublic, use the top-level "decklists"
+            # boolean to try and figure out when we can skip downloading dls
             if evt.evt["api_version"] == "internal_v1":
                 is_public = data.get("isDecklistPublic", False)
             else:
-                is_public = True
+                is_public = evt.evt.get("decklists")
             dl = get_deck(self.id, evt_id, is_public)
             self.deck = Deck(dl, self)
         except (NoDeck):
@@ -540,7 +541,7 @@ class Player:
                     self.achievements.add("Too Angry to Die", e, details=str(e.deck))
                 if eda_set & {"Luxem Assassin", "Luxem Tamer", "Luxem Mordred"}:
                     self.achievements.add("Flashy", e,  details=str(e.deck))
-                if eda_set & {"Neos"}:
+                if eda_set & {"Neos Guardian", "Neos Tamer"}:
                     self.achievements.add("Is that Jimmy Le?", e,  details=str(e.deck))
                 if eda_set & {"Tera Tamer", "Tera Mage", "Tera Cleric"}:
                     self.achievements.add("One with Nature", e,  details=str(e.deck))

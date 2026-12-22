@@ -48,6 +48,7 @@ class CardDB:
         for cardname, card in self.data.items():
             self.set_card_defaults(cardname, card)
             self.name_casing[cardname.lower()] = cardname
+        self.load_subtypes()
         self.initialized = True
     
     def fix_name(self, cardname):
@@ -60,7 +61,7 @@ class CardDB:
             "\u2019s": "'s",
         }.items():
             cardname = cardname.replace(key,val)
-        return cardname
+        return cardname.strip()
     
     def fix_case(self, cardname):
         if not self.initialized:
@@ -101,6 +102,13 @@ class CardDB:
                 eds = sorted(card["editions"], key=lambda x:x["set"]["release_date"])
                 oldest_ed = eds[0]
                 card["set_introduced"] = oldest_ed["set"]["prefix"]
+
+    def load_subtypes(self):
+        stset = set()
+        for card in self.data.values():
+            stset.update(card["subtypes"])
+        self.subtypes = list(stset)
+        self.subtypes.sort()
 
     def add_removed_cards(self):
         """
@@ -321,6 +329,8 @@ class CardDB:
                 m["fs"] = 1
             if cardname in BANLIST:
                 m["bn"] = 1
+            elif not self.is_standard_legal(cardname):
+                m["bn"] = 2
             m["ef"] = re.sub(REMINDER_TEXT_REGEX, "", m["ef"])
             
             m["in"] = []
