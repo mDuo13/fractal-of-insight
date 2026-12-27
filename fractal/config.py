@@ -29,6 +29,7 @@ RISING_CARD_LIMIT = 10
 
 # Cutoffs for dynamic data objects
 MAX_SIGHTINGS = 5000
+PRELOAD_DLS = 32 # For event/player pages, preload only this many decklists
 
 # Crawler settings
 CRAWLER_FILE = "./data/crawler.json"

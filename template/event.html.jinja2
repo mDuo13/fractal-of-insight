@@ -388,6 +388,7 @@
 </section>
 
 <!-- DECKLISTS -->
+<div id="decklists">
 {% for p in evt.top_cut %}
 {% if p.topcut_deck %}
 {{ macros.decklist(p, "deck_"~p.id, evt, use_topcut_deck=True, is_first=loop.first) }}
@@ -396,11 +397,15 @@
 {% endif %}
 {% endfor %}
 {% for p in evt.players %}
-{% if evt.category.shortname == "worlds" or not evt.top_cut|length or p not in evt.top_cut %}
+{% if loop.index0 < config.PRELOAD_DLS and (evt.category.shortname == "worlds" or not evt.top_cut|length or p not in evt.top_cut) %}
 {% if p.deck %}
 {{ macros.decklist(p, "deck_"~p.id, evt, is_first=(loop.first and not evt.top_cut|length), is_last=loop.last) }}
 {% endif %}
 {% endif %}
 {% endfor %}
+</div>
+<script>
+const all_decklists = {{sightings_json|safe}}
+</script>
 
 {% endblock %}

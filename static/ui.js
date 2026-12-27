@@ -27,6 +27,11 @@ function unsettitle() {
     }
 }
 function opendecklist(q) {
+    if (!document.querySelector(q)) {
+        // Decklist isn't loaded yet; load it instead
+        loaddecklist_by_id(q)
+        return
+    }
     hide(".decklist")
     show(q)
     settitle(q)
@@ -337,6 +342,28 @@ function update_evt_filtering() {
             } else {
                 el.classList.add("collapse")
             }
+        }
+
+        // Update the visible_decklists list used for dynamic decklist display
+        if (all_decklists) {
+            visible_decklists = all_decklists.filter( (item) => {
+                let d_id = `#deck_${item.evt_id}_${item.p_id}`
+                if (is_player_page()) {
+                    d_id = `#deck_${item.evt_id}`
+                } else if (is_event_page()) {
+                    d_id = `#deck_${item.p_id}`
+                }
+                const dl_link = document.querySelector(`[href="${d_id}"]`)
+                if (!dl_link) {
+                    console.warn(`No decklist element for item ${item}`)
+                    return false
+                }
+                const dl_row = dl_link.closest(".p-row")
+                if (!dl_row || dl_row.classList.contains("collapse")) {
+                    return false
+                }
+                return true
+            })
         }
     })
 }
@@ -1407,12 +1434,25 @@ function omniformat(dl) {
     return s
 }
 
+function loaddecklist_by_id(dq) {
+    // dq is a decklist ID string including the #
+    const deck = all_decklists.find( (item) => sighting_match_id(item, dq.slice(1)) )
+    loaddecklist(deck)
+}
+
 // FF: pre-cache some decklists?
 async function loaddecklist(deck) {
     if (!CARDDATA) { await load_carddata() }
     // FF: can we load carddata in a non-blocking way & still guarantee it's
     // ready by the time it's needed later?
-    const d_id = `deck_${deck.evt_id}_${deck.p_id}${deck.topcut ? '_topcut' : ''}`
+    let d_id
+    if (is_player_page()) {
+        d_id = `deck_${deck.evt_id}${deck.topcut ? '_topcut' : ''}`
+    } else if (is_event_page()) {
+        d_id = `deck_${deck.p_id}${deck.topcut ? '_topcut' : ''}`
+    } else {
+        d_id = `deck_${deck.evt_id}_${deck.p_id}${deck.topcut ? '_topcut' : ''}`
+    }
     if (document.getElementById(d_id)) {
         // Don't re-add decklist item if it's already loaded
         opendecklist(`#${d_id}`)
@@ -1440,7 +1480,7 @@ async function loaddecklist(deck) {
     }
 
     dlel.innerHTML = `
-        <button class="prev-deck-btn" onclick="show_previous_deck_dyn(this)" title="Previous deck">⏮</button>
+        <button class="prev-deck-btn" onclick="show_previous_deck(this)" title="Previous deck">⏮</button>
         <div class="decklist-inner">
             <button class="closeX" onclick="closedecklist('#${d_id}')">❌</button>
             <button class="toggle_gfx_btn" onclick="togglegfx()">📝</button>
@@ -1486,7 +1526,7 @@ async function loaddecklist(deck) {
                 </div>
             </div>
         </div>
-        <button class="next-deck-btn" onclick="show_next_deck_dyn(this)" title="Next deck">⏭</button>
+        <button class="next-deck-btn" onclick="show_next_deck(this)" title="Next deck">⏭</button>
     `
     dlel.querySelector(".counts-by-element").appendChild(
         deck_elementpie(dl.stats.c_els)
@@ -1571,7 +1611,7 @@ async function loaddecklist(deck) {
         dlel.querySelector(".similar-decks").innerHTML += `<p>(None)</p>`
     }
     attach_decklist_closer(dlel)
-    document.querySelector("#dynamic-decklists").appendChild(dlel)
+    document.querySelector("#decklists").appendChild(dlel)
     fill_price_and_hipster(dlel)
     opendecklist(`#${d_id}`)
 }
@@ -1656,12 +1696,12 @@ function reset_player_search() {
     )
 }
 
-let filtered_sightings = []
+let visible_decklists = []
 function populate_sightings() {
     const checked_subtype = get_checked_subtype()
     const show_cats = get_cat_filters()
     const selected_outcome = get_outcome_filter()
-    filtered_sightings = all_sightings.filter( (item) => {
+    visible_decklists = all_decklists.filter( (item) => {
         let item_combo_types = item.els.concat(item.arches).concat(item.subtypes).concat(item.lineages)
         if (checked_subtype && !item_combo_types.includes(checked_subtype)) {
             return false
@@ -1678,7 +1718,7 @@ function populate_sightings() {
         return true
     })
     populate_list("#sightings-body",
-        filtered_sightings,
+        visible_decklists,
         p_row_arche,
         "#prev-sightings-btn",
         "#next-sightings-btn"
@@ -1691,7 +1731,7 @@ function update_sighting_filtering() {
 function next_sightings_page() {
     shift_list(PAGE_SIZE,
         "#sightings-body",
-        filtered_sightings,
+        visible_decklists,
         p_row_arche,
         "#prev-sightings-btn",
         "#next-sightings-btn"
@@ -1700,7 +1740,7 @@ function next_sightings_page() {
 function prev_sightings_page() {
     shift_list(-PAGE_SIZE,
         "#sightings-body",
-        filtered_sightings,
+        visible_decklists,
         p_row_arche,
         "#prev-sightings-btn",
         "#next-sightings-btn"
@@ -1737,26 +1777,59 @@ function make_tables_sortable() {
     }
 }
 
-function show_previous_deck(btn) {
-    const thisdeck = btn.closest(".decklist")
-    const newdeck = thisdeck.previousElementSibling
-    if (!newdeck || !newdeck.classList.contains("decklist")) {
-        return false
-    }
-    unsettitle()
-    opendecklist(`#${newdeck.id}`)
+// Old versions, pre-dynamic decklists
+// function show_previous_deck(btn) {
+//     const thisdeck = btn.closest(".decklist")
+//     const newdeck = thisdeck.previousElementSibling
+//     if (!newdeck || !newdeck.classList.contains("decklist")) {
+//         return false
+//     }
+//     unsettitle()
+//     opendecklist(`#${newdeck.id}`)
+// }
+// function show_next_deck(btn) {
+//     const thisdeck = btn.closest(".decklist")
+//     const newdeck = thisdeck.nextElementSibling
+//     if (!newdeck || !newdeck.classList.contains("decklist")) {
+//         return false
+//     }
+//     unsettitle()
+//     opendecklist(`#${newdeck.id}`)
+// }
+
+function is_event_page() {
+    if (window.location.pathname.match(/^\/[A-Z]{3}\//)) return true
+    return false
 }
-function show_next_deck(btn) {
-    const thisdeck = btn.closest(".decklist")
-    const newdeck = thisdeck.nextElementSibling
-    if (!newdeck || !newdeck.classList.contains("decklist")) {
-        return false
-    }
-    unsettitle()
-    opendecklist(`#${newdeck.id}`)
+
+function is_player_page() {
+    if (window.location.pathname.slice(0,8) == "/player/") return true
+    return false
 }
+
 function sighting_match_id(item, id) {
-    const [evt_id, p_id, topcut] = id.slice(5).split("_")
+    const topcut = (id.slice(-7) == "_topcut")
+    if (topcut) { id = id.slice(0,-7) }
+    const parts = id.slice(5).split("_")
+    let p_id, evt_id
+    if (parts.length == 1) {
+        if (is_player_page()) {
+            // URL format is /player/{p_id}.html#deck_{evt_id}
+            p_id = parseInt(window.location.pathname.slice(8,-5))
+            evt_id = parts[0]
+        } else if (is_event_page()) {
+            // URL format is /{SZN}/{evt_id}.html#deck_{p_id}
+            p_id = parts[0]
+            evt_id = parseInt(window.location.pathname.slice(5,-5))
+        } else {
+            console.warn(`Can't find decklist; unknown 1-part hash format`)
+        }
+    } else {
+        // Decklist identified by anchor format #deck_{evt_id}_{p_id}
+        evt_id = parseInt(parts[0])
+        p_id = parseInt(parts[1])
+    }
+
     if (item.evt_id == parseInt(evt_id) && item.p_id == parseInt(p_id)) {
         if (!topcut && !item.topcut) {
             return true
@@ -1766,29 +1839,29 @@ function sighting_match_id(item, id) {
     }
     return false
 }
-function show_previous_deck_dyn(btn) {
+function show_previous_deck(btn) {
     const thisdeck = btn.closest(".decklist")
-    const deck_i = filtered_sightings.findIndex( (item) => sighting_match_id(item, thisdeck.id) )
+    const deck_i = visible_decklists.findIndex( (item) => sighting_match_id(item, thisdeck.id) )
     unsettitle()
     if (deck_i == -1) {
         // Not found in the current list at all. I guess just close the list?
         thisdeck.click()
     } else if (deck_i > 0) {
-        loaddecklist(filtered_sightings[deck_i - 1])
+        loaddecklist(visible_decklists[deck_i - 1])
     } else {
         // hit the end. Close the list?
         thisdeck.click()
     }
 }
-function show_next_deck_dyn(btn) {
+function show_next_deck(btn) {
     const thisdeck = btn.closest(".decklist")
-    const deck_i = filtered_sightings.findIndex( (item) => sighting_match_id(item, thisdeck.id) )
+    const deck_i = visible_decklists.findIndex( (item) => sighting_match_id(item, thisdeck.id) )
     unsettitle()
     if (deck_i == -1) {
         // Not found in the current list at all. I guess just close the list?
         thisdeck.click()
-    } else if (deck_i + 1 < filtered_sightings.length) {
-        loaddecklist(filtered_sightings[deck_i + 1])
+    } else if (deck_i + 1 < visible_decklists.length) {
+        loaddecklist(visible_decklists[deck_i + 1])
     } else {
         // hit the end. close the list, ig?
         thisdeck.click()
@@ -1844,9 +1917,8 @@ ready(() => {
         if (defaultobj && defaultobj.classList.contains("collapse")) {
             defaultobj.classList.remove("collapse")
             settitle(window.location.hash)
-        } else if (window.location.hash.startsWith("#deck_") && document.querySelector("#dynamic-decklists")) {
-            const deck = all_sightings.find( (item) => sighting_match_id(item, window.location.hash.slice(1)) )
-            loaddecklist(deck)
+        } else if (window.location.hash.startsWith("#deck_") && document.querySelector("#decklists")) {
+            loaddecklist_by_id(window.location.hash)
         } else {
             q = `${window.location.hash} > .togglable.collapse`
             //collapsedChildren = document.querySelectorAll(q)
@@ -1858,6 +1930,8 @@ ready(() => {
     if (document.querySelector(".event-filtering")) {
         load_filters()
         update_evt_filtering()
+    } else if (all_decklists) {
+        visible_decklists = all_decklists
     }
 
     // Attach decklist closing events

@@ -334,7 +334,7 @@
 {% endif %}
 
 <!-- DECKLISTS -->
-<div id="dynamic-decklists"></div>
+<div id="decklists"></div>
 {#
 {% for d in arche.matched_decks[0:page_end] %}
 {% if d.is_topcut_deck %}
@@ -345,7 +345,7 @@
 {% endfor %}
 #}
 <script>
-const all_sightings = {{sightings_json|safe}}
+const all_decklists = {{sightings_json|safe}}
 ready(() => {
     populate_sightings()
 })

@@ -131,7 +131,10 @@ class PageBuilder:
             template = "teamevent.html.jinja2"
         else:
             template = "event.html.jinja2"
-        self.render(template, e_path, evt=e)
+        sightings_json = self.format_sightings_json(
+            [p.deck for p in e.players if p.deck]
+        )
+        self.render(template, e_path, evt=e, sightings_json=sightings_json)
 
     def write_season(self, season):
         """
@@ -149,7 +152,10 @@ class PageBuilder:
 
     def write_player(self, player):
         plr_path = f"player/{player.id}.html"
-        self.render("player.html.jinja2", plr_path, player=player, events=self.events, players=self.players)
+        sightings_json = self.format_sightings_json(
+            [e.deck for e in player.events if e.deck]
+        )
+        self.render("player.html.jinja2", plr_path, player=player, events=self.events, players=self.players, sightings_json=sightings_json)
 
     def write_player_index(self, players=[], events={}):
         players_sorted = [p for p in self.players.values()]
@@ -164,8 +170,6 @@ class PageBuilder:
         slug = slugify(archetype.name)
         arche_path = f"deck/{slug}.html"
         sightings_json = self.format_sightings_json(archetype.matched_decks[:config.MAX_SIGHTINGS])
-
-        # New JS-powered sightings section
         self.render("archetype.html.jinja2", arche_path, arche=archetype,
                     players=self.players, seasons=self.seasons,
                     wins=self.aew[archetype.name], sightings_json=sightings_json
