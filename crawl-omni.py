@@ -241,7 +241,7 @@ def check_event(event_id):
     Check a single event and explain if/why it's interesting or not.
     """
     logger.setLevel(logging.DEBUG)
-    evt_data, updated = crawl_event(event_id)
+    evt_data, updated = crawl_event(event_id, force_redownload=True)
     save_crawldata()
 
 if __name__ == "__main__":
