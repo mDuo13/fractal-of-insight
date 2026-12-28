@@ -345,7 +345,7 @@ function update_evt_filtering() {
         }
 
         // Update the visible_decklists list used for dynamic decklist display
-        if (all_decklists) {
+        if (typeof all_decklists !== "undefined" && all_decklists) {
             visible_decklists = all_decklists.filter( (item) => {
                 let d_id = `#deck_${item.evt_id}_${item.p_id}`
                 if (is_player_page()) {
@@ -419,7 +419,7 @@ function ready(callback) {
 
 function search_table(el) {
     const searchbox = el.parentElement.querySelector(".searchbox")
-    const search_query = searchbox.value
+    const search_query = searchbox.value.trim()
     const trs = document.querySelectorAll(searchbox.dataset["target"])
 
     for (const tr of trs) {
@@ -1930,7 +1930,7 @@ ready(() => {
     if (document.querySelector(".event-filtering")) {
         load_filters()
         update_evt_filtering()
-    } else if (all_decklists) {
+    } else if (typeof all_decklists !== "undefined" && all_decklists) {
         visible_decklists = all_decklists
     }
 
